@@ -151,21 +151,23 @@ Right now the system is in a hybrid state:
 Open this folder in VS Code:
 
 ```bash
-/Users/AaronHa/Documents/Code Compass
+code-compass
 ```
 
 ### 2. Use the local Node.js runtime
 
-This project was developed with a local portable Node installation in:
+If your machine already has Node.js and npm installed, you can use those directly.
+
+If you are using a local portable Node installation, point your shell at that local `bin` directory first.
 
 ```bash
-/Users/AaronHa/Documents/Code Compass/.local/node-v20.18.0-darwin-arm64/bin
+<project-root>/.local/<node-install>/bin
 ```
 
 If your shell does not already know `node` or `npm`, run:
 
 ```bash
-export PATH="/Users/AaronHa/Documents/Code Compass/.local/node-v20.18.0-darwin-arm64/bin:$PATH"
+export PATH="<project-root>/.local/<node-install>/bin:$PATH"
 ```
 
 ### 3. Install dependencies
