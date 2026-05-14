@@ -146,15 +146,27 @@ Right now the system is in a hybrid state:
 
 ## How to run locally
 
-### 1. Open the project
+### 1. Clone the repository
 
-Open this folder in VS Code:
+Download the project from GitHub:
 
 ```bash
-code-compass
+git clone https://github.com/aaron02nj/code-compass.git
+cd code-compass
 ```
 
-### 2. Use the local Node.js runtime
+If you prefer SSH:
+
+```bash
+git clone git@github.com:aaron02nj/code-compass.git
+cd code-compass
+```
+
+### 2. Open the project in VS Code
+
+Open the cloned folder in VS Code.
+
+### 3. Use the local Node.js runtime
 
 If your machine already has Node.js and npm installed, you can use those directly.
 
@@ -170,19 +182,19 @@ If your shell does not already know `node` or `npm`, run:
 export PATH="<project-root>/.local/<node-install>/bin:$PATH"
 ```
 
-### 3. Install dependencies
+### 4. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Build
+### 5. Build
 
 ```bash
 npm run compile
 ```
 
-### 5. Launch the extension
+### 6. Launch the extension
 
 Press `F5` in VS Code using the `Run Extension` launch config.
 
