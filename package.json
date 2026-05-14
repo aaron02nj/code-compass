@@ -1,0 +1,150 @@
+{
+  "name": "repo-context-chatbot",
+  "displayName": "Repo Context Chatbot",
+  "description": "AI chatbot scaffold for repository-aware assistance inside VS Code",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:repoContextChat.sidebar",
+    "onView:repoContextChat.threads",
+    "onCommand:repoContextChat.openChat",
+    "onCommand:repoContextChat.newThread",
+    "onCommand:repoContextChat.newThreadAtLine"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "repoContextChat",
+          "title": "Repo Chat",
+          "icon": "media/chat.svg"
+        }
+      ]
+    },
+    "views": {
+      "repoContextChat": [
+        {
+          "id": "repoContextChat.sidebar",
+          "name": "AI Chat",
+          "type": "webview",
+          "visibility": "visible"
+        },
+        {
+          "id": "repoContextChat.threads",
+          "name": "Code Threads",
+          "type": "webview",
+          "visibility": "collapsed"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "repoContextChat.openChat",
+        "title": "Repo Chat: Focus Chat"
+      },
+      {
+        "command": "repoContextChat.clearHistory",
+        "title": "Repo Chat: Clear History"
+      },
+      {
+        "command": "repoContextChat.newThread",
+        "title": "Repo Chat: New Code Thread"
+      },
+      {
+        "command": "repoContextChat.newThreadAtLine",
+        "title": "Repo Chat: Add Thread"
+      },
+      {
+        "command": "repoContextChat.openThreads",
+        "title": "Repo Chat: Focus Code Threads"
+      },
+      {
+        "command": "repoContextChat.submitThreadReply",
+        "title": "Reply"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "repoContextChat.newThread",
+          "when": "editorHasSelection",
+          "group": "navigation@20"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "repoContextChat.submitThreadReply",
+          "when": "commentThread == repoContextChatThread",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Repo Context Chatbot",
+      "properties": {
+        "repoContextChat.provider": {
+          "type": "string",
+          "enum": [
+            "mock",
+            "openai-compatible"
+          ],
+          "default": "mock",
+          "description": "LLM provider for chat completion"
+        },
+        "repoContextChat.apiBaseUrl": {
+          "type": "string",
+          "default": "https://api.openai.com/v1",
+          "description": "Base URL for OpenAI-compatible APIs"
+        },
+        "repoContextChat.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for OpenAI-compatible provider",
+          "markdownDescription": "Set your API key. Prefer using SecretStorage later for production."
+        },
+        "repoContextChat.model": {
+          "type": "string",
+          "default": "gpt-4o-mini",
+          "description": "Model name passed to the chat completion API"
+        },
+        "repoContextChat.usageBackendUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "description": "OSS Tracker backend API base URL"
+        },
+        "repoContextChat.usageRepo": {
+          "type": "string",
+          "default": "fastapi/fastapi",
+          "description": "Default repository key used by the OSS Tracker backend"
+        },
+        "repoContextChat.enableUsageRouting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Route churn, owner, and dependency questions to the OSS Tracker backend when possible"
+        },
+        "repoContextChat.threadAuthor": {
+          "type": "string",
+          "default": "",
+          "description": "Displayed author name when creating or replying to code threads"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.15",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.5.4"
+  }
+}

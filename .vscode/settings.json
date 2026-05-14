@@ -1,0 +1,5 @@
+{
+  "terminal.integrated.env.osx": {
+    "PATH": "/Users/AaronHa/Documents/Honda Project/.local/node-v20.18.0-darwin-arm64/bin:${env:PATH}"
+  }
+}

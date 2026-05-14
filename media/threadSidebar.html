@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
+  <title>Code Threads</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size);
+      color: var(--vscode-foreground);
+      background: var(--vscode-sideBar-background);
+      padding: 8px;
+    }
+    .toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
+    button {
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      border-radius: 2px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    button:hover { background: var(--vscode-button-hoverBackground); }
+    button.secondary {
+      background: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground);
+    }
+    button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+    button.danger {
+      background: transparent;
+      color: var(--vscode-errorForeground);
+      padding: 2px 6px;
+    }
+    .filter-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .filter-row select {
+      flex: 1;
+      background: var(--vscode-dropdown-background);
+      color: var(--vscode-dropdown-foreground);
+      border: 1px solid var(--vscode-dropdown-border);
+      padding: 3px 6px;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+    .empty {
+      color: var(--vscode-descriptionForeground);
+      font-style: italic;
+      text-align: center;
+      padding: 20px 0;
+      font-size: 12px;
+    }
+    .thread-card {
+      background: var(--vscode-editor-background);
+      border: 1px solid var(--vscode-widget-border, #444);
+      border-radius: 4px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .thread-card.resolved { opacity: 0.6; }
+    .thread-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 8px 10px 4px;
+      cursor: pointer;
+      gap: 6px;
+    }
+    .thread-header:hover { background: var(--vscode-list-hoverBackground); }
+    .thread-title { flex: 1; }
+    .thread-question {
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .thread-meta {
+      font-size: 11px;
+      color: var(--vscode-descriptionForeground);
+      margin-top: 2px;
+    }
+    .thread-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-open { background: var(--vscode-statusBarItem-warningBackground, #cc6600); color: #fff; }
+    .badge-resolved { background: var(--vscode-testing-iconPassed, #4caf50); color: #fff; }
+    .code-snippet {
+      font-family: var(--vscode-editor-font-family);
+      font-size: 11px;
+      background: var(--vscode-textBlockQuote-background);
+      border-left: 3px solid var(--vscode-textBlockQuote-border);
+      padding: 4px 8px;
+      margin: 0 10px 6px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: var(--vscode-descriptionForeground);
+    }
+    .answers-section { padding: 0 10px 8px; }
+    .answer {
+      border-top: 1px solid var(--vscode-widget-border, #444);
+      padding: 6px 0;
+      font-size: 12px;
+    }
+    .answer-author {
+      font-weight: 600;
+      color: var(--vscode-textLink-foreground);
+      font-size: 11px;
+    }
+    .answer-body { margin-top: 2px; line-height: 1.4; word-break: break-word; }
+    .reply-form {
+      padding: 6px 10px 8px;
+      border-top: 1px solid var(--vscode-widget-border, #444);
+      display: none;
+    }
+    .reply-form.open { display: block; }
+    .reply-form textarea {
+      width: 100%;
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      border-radius: 2px;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      min-height: 56px;
+    }
+    .reply-form textarea:focus { outline: 1px solid var(--vscode-focusBorder); }
+    .reply-actions { display: flex; gap: 6px; margin-top: 4px; justify-content: flex-end; }
+    .thread-actions {
+      display: flex;
+      gap: 4px;
+      padding: 0 10px 8px;
+      border-top: 1px solid var(--vscode-widget-border, #444);
+    }
+    .new-thread-form {
+      background: var(--vscode-editor-background);
+      border: 1px solid var(--vscode-widget-border, #444);
+      border-radius: 6px;
+      padding: 8px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .new-thread-form.open { display: block; }
+    .new-thread-form h3 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--vscode-descriptionForeground);
+      margin-bottom: 8px;
+    }
+    .new-thread-form textarea {
+      width: 100%;
+      background: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      min-height: 72px;
+    }
+    .new-thread-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--vscode-descriptionForeground);
+      line-height: 1.4;
+    }
+    .new-thread-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button id="btn-new-thread">+ New Thread</button>
+    <button class="secondary" id="btn-refresh">Refresh</button>
+    <button class="secondary" id="btn-open-chat">Open AI Chat</button>
+  </div>
+
+  <div id="new-thread-form" class="new-thread-form">
+    <h3>New Thread</h3>
+    <textarea id="new-thread-text" placeholder="Ask a question about the selected code..."></textarea>
+    <p class="new-thread-hint">Select code in the editor first, then ask your question here.</p>
+    <div class="new-thread-actions">
+      <button class="secondary" id="btn-cancel-thread">Cancel</button>
+      <button id="btn-submit-thread">Ask</button>
+    </div>
+  </div>
+
+  <div class="filter-row">
+    <select id="filter-status">
+      <option value="all">All threads</option>
+      <option value="open">Open only</option>
+      <option value="resolved">Resolved only</option>
+    </select>
+    <select id="filter-file">
+      <option value="all">All files</option>
+    </select>
+  </div>
+
+  <div id="thread-list">
+    <p class="empty">No threads yet. Select some code and click "+ New Thread".</p>
+  </div>
+
+  <script>
+    const vscode = acquireVsCodeApi();
+    let allThreads = [];
+    const newThreadForm = document.getElementById('new-thread-form');
+    const newThreadText = document.getElementById('new-thread-text');
+
+    document.getElementById('btn-new-thread').addEventListener('click', () => {
+      newThreadForm.classList.toggle('open');
+      if (newThreadForm.classList.contains('open')) {
+        newThreadText.focus();
+      }
+    });
+
+    document.getElementById('btn-refresh').addEventListener('click', () => {
+      vscode.postMessage({ type: 'refresh' });
+    });
+
+    document.getElementById('btn-open-chat').addEventListener('click', () => {
+      vscode.postMessage({ type: 'openChat' });
+    });
+
+    document.getElementById('btn-cancel-thread').addEventListener('click', () => {
+      newThreadForm.classList.remove('open');
+      newThreadText.value = '';
+    });
+
+    document.getElementById('btn-submit-thread').addEventListener('click', () => {
+      const body = newThreadText.value.trim();
+      if (!body) return;
+      vscode.postMessage({ type: 'newThreadWithQuestion', body });
+      newThreadText.value = '';
+      newThreadForm.classList.remove('open');
+    });
+
+    newThreadText.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.key !== 'Enter' || event.shiftKey) return;
+      event.preventDefault();
+      document.getElementById('btn-submit-thread').click();
+    });
+
+    document.getElementById('filter-status').addEventListener('change', renderThreads);
+    document.getElementById('filter-file').addEventListener('change', renderThreads);
+
+    window.addEventListener('message', event => {
+      const msg = event.data;
+      if (msg.type === 'update') {
+        allThreads = msg.threads;
+        updateFileFilter();
+        renderThreads();
+      }
+    });
+
+    function updateFileFilter() {
+      const sel = document.getElementById('filter-file');
+      const current = sel.value;
+      const files = [...new Set(allThreads.map(t => shortPath(t.uri)))];
+      sel.innerHTML = '<option value="all">All files</option>' +
+        files.map(f => `<option value="${esc(f)}" ${current === f ? 'selected' : ''}>${esc(f)}</option>`).join('');
+    }
+
+    function renderThreads() {
+      const statusFilter = document.getElementById('filter-status').value;
+      const fileFilter = document.getElementById('filter-file').value;
+
+      const threads = allThreads.filter(t => {
+        if (statusFilter === 'open' && t.resolved) return false;
+        if (statusFilter === 'resolved' && !t.resolved) return false;
+        if (fileFilter !== 'all' && shortPath(t.uri) !== fileFilter) return false;
+        return true;
+      });
+
+      const list = document.getElementById('thread-list');
+      if (threads.length === 0) {
+        list.innerHTML = '<p class="empty">No threads match the current filter.</p>';
+        return;
+      }
+
+      list.innerHTML = threads.map(t => threadCard(t)).join('');
+
+      threads.forEach(t => {
+        document.getElementById(`jump-${t.id}`)?.addEventListener('click', () => {
+          vscode.postMessage({ type: 'jumpTo', threadId: t.id });
+        });
+
+        const replyBtn = document.getElementById(`reply-btn-${t.id}`);
+        const replyForm = document.getElementById(`reply-form-${t.id}`);
+        replyBtn?.addEventListener('click', () => {
+          replyForm?.classList.toggle('open');
+        });
+
+        document.getElementById(`reply-cancel-${t.id}`)?.addEventListener('click', () => {
+          replyForm?.classList.remove('open');
+        });
+
+        document.getElementById(`reply-submit-${t.id}`)?.addEventListener('click', () => {
+          const ta = document.getElementById(`reply-text-${t.id}`);
+          const body = ta?.value?.trim();
+          if (!body) return;
+          vscode.postMessage({ type: 'reply', threadId: t.id, body });
+          ta.value = '';
+          replyForm?.classList.remove('open');
+        });
+
+        document.getElementById(`reply-text-${t.id}`)?.addEventListener('keydown', (event) => {
+          if (event.isComposing || event.key !== 'Enter' || event.shiftKey) return;
+          event.preventDefault();
+          document.getElementById(`reply-submit-${t.id}`)?.click();
+        });
+
+        document.getElementById(`resolve-${t.id}`)?.addEventListener('click', () => {
+          vscode.postMessage({ type: 'resolve', threadId: t.id });
+        });
+
+        document.getElementById(`unresolve-${t.id}`)?.addEventListener('click', () => {
+          vscode.postMessage({ type: 'unresolve', threadId: t.id });
+        });
+
+        document.getElementById(`delete-${t.id}`)?.addEventListener('click', () => {
+          vscode.postMessage({ type: 'delete', threadId: t.id });
+        });
+      });
+    }
+
+    function threadCard(t) {
+      const file = shortPath(t.uri);
+      const lineInfo = `L${t.range.startLine + 1}${t.range.startLine !== t.range.endLine ? `-${t.range.endLine + 1}` : ''}`;
+      const date = new Date(t.createdAt).toLocaleDateString();
+      const snippet = t.selectedText.length > 120 ? t.selectedText.slice(0, 120) + '...' : t.selectedText;
+
+      const answersHtml = t.answers.map(a => `
+        <div class="answer">
+          <div class="answer-author">${esc(a.author)} <span style="font-weight:normal;color:var(--vscode-descriptionForeground)">${new Date(a.createdAt).toLocaleDateString()}</span></div>
+          <div class="answer-body">${esc(a.body)}</div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="thread-card ${t.resolved ? 'resolved' : ''}" id="card-${t.id}">
+          <div class="thread-header" id="jump-${t.id}">
+            <div class="thread-title">
+              <div class="thread-question">${esc(t.question)}</div>
+              <div class="thread-meta">${esc(file)} · ${lineInfo} · ${esc(t.author)} · ${date}</div>
+            </div>
+            <span class="thread-badge ${t.resolved ? 'badge-resolved' : 'badge-open'}">
+              ${t.resolved ? 'Resolved' : `${t.answers.length} reply${t.answers.length !== 1 ? 's' : ''}`}
+            </span>
+          </div>
+          <div class="code-snippet">${esc(snippet)}</div>
+          ${answersHtml ? `<div class="answers-section">${answersHtml}</div>` : ''}
+          <div class="reply-form" id="reply-form-${t.id}">
+            <textarea id="reply-text-${t.id}" placeholder="Write a reply..."></textarea>
+            <div class="reply-actions">
+              <button class="secondary" id="reply-cancel-${t.id}">Cancel</button>
+              <button id="reply-submit-${t.id}">Submit Answer</button>
+            </div>
+          </div>
+          <div class="thread-actions">
+            <button class="secondary" id="reply-btn-${t.id}">Answer</button>
+            ${!t.resolved
+              ? `<button class="secondary" id="resolve-${t.id}">Mark resolved</button>`
+              : `<button class="secondary" id="unresolve-${t.id}">Mark unresolved</button>`}
+            <button class="danger" id="delete-${t.id}">Delete</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function shortPath(uri) {
+      return uri.replace(/^.*[/\\\\]/, '').replace(/\?.*$/, '') || uri;
+    }
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

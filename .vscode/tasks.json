@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "compile",
+      "type": "shell",
+      "command": "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/bin/node",
+      "args": [
+        "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/lib/node_modules/npm/bin/npm-cli.js",
+        "run",
+        "compile"
+      ],
+      "options": {
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/bin:${env:PATH}"
+        }
+      },
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "watch",
+      "type": "shell",
+      "command": "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/bin/node",
+      "args": [
+        "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/lib/node_modules/npm/bin/npm-cli.js",
+        "run",
+        "watch"
+      ],
+      "options": {
+        "env": {
+          "PATH": "${workspaceFolder}/.local/node-v20.18.0-darwin-arm64/bin:${env:PATH}"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": ["$tsc-watch"],
+      "group": "build"
+    }
+  ]
+}
